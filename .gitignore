@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+.env
+.env.local
+shared/*.json
+!shared/.gitkeep
+outputs/
+FS0258/
+site/
+*.broken_new_product_backup.*
+dashboard_data.js

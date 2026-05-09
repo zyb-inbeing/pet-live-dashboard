@@ -1,0 +1,12 @@
+{
+  "name": "pet-live-dashboard-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "宠物用品直播看板在线共享版",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>宠物用品直播看板</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <div class="hero-copy-block">
+          <p class="eyebrow">Pet Supplies Live Commerce</p>
+          <h1>宠物用品直播看板</h1>
+          <p class="hero-copy">
+            面向直播运营复盘，聚焦真实经营数据、周期对比、五维四率、趋势判断和广告素材执行。
+          </p>
+          <div class="hero-meta">
+            <span class="badge" id="fx-badge">汇率口径 -</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="panel workspace-strip">
+        <div class="workspace-layout compact-workspace">
+          <article class="workspace-panel">
+            <div id="workspace-status" hidden>当前使用默认直播数据</div>
+            <div id="workspace-badge" hidden>稳定模式</div>
+            <div id="workspace-copy" hidden>
+              后续可接入其他国家、其他店铺的数据。当前支持导入符合直播看板结构的 JSON / JS 数据文件，并手动保存到本地浏览器。
+            </div>
+            <div class="workspace-actions">
+              <button type="button" class="workspace-btn" id="uploadDataBtn">上传新数据</button>
+              <button type="button" class="workspace-btn" id="saveDataBtn">保存更新</button>
+              <button type="button" class="workspace-btn" id="exportDataBtn">导出当前数据</button>
+              <button type="button" class="workspace-btn danger" id="resetDataBtn">恢复默认</button>
+            </div>
+            <input type="file" id="dataFileInput" accept=".xlsx,.json,.js" multiple hidden />
+          </article>
+        </div>
+      </section>
+
+      <section class="panel filter-panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">2. 顶部筛选区</p>
+            <h2>周期与筛选</h2>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="field">
+            <span>国家</span>
+            <select id="countryFilter"></select>
+          </label>
+          <label class="field">
+            <span>店铺</span>
+            <select id="storeFilter"></select>
+          </label>
+          <label class="field">
+            <span>开始日期</span>
+            <input type="date" id="fromDate" />
+          </label>
+          <label class="field">
+            <span>结束日期</span>
+            <input type="date" id="toDate" />
+          </label>
+          <div class="field">
+            <span>周期切换</span>
+            <div class="segmented" id="period-switch">
+              <button type="button" data-period="day">日</button>
+              <button type="button" data-period="week">周</button>
+              <button type="button" data-period="month">月</button>
+              <button type="button" data-period="custom">自定义</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>趋势指标</span>
+            <select id="trendMetric"></select>
+          </label>
+          <label class="field">
+            <span>素材排序</span>
+            <select id="creativeSort">
+              <option value="roiDesc">ROI 从高到低</option>
+              <option value="costDesc">花费从高到低</option>
+              <option value="revenueDesc">成交金额从高到低</option>
+              <option value="clickDesc">商品点击从高到低</option>
+              <option value="viewDesc">LIVE views 从高到低</option>
+              <option value="ctrDesc">CTR 从高到低</option>
+              <option value="problemDesc">问题优先</option>
+              <option value="lowRoiHighCost">高花费低 ROI</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Video ID 检索</span>
+            <input type="text" id="videoIdSearch" placeholder="输入完整或部分 Video ID" />
+          </label>
+        </div>
+        <div class="filter-meta">
+          <div id="period-summary"></div>
+          <div id="period-compare-summary"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">3. 多站点驾驶舱</p>
+            <h2>国家总览与店铺摘要</h2>
+          </div>
+        </div>
+        <div id="country-overview-grid" class="country-overview-grid"></div>
+        <div id="store-summary-grid" class="store-summary-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">4. 周期总览</p>
+            <h2>核心经营总览</h2>
+          </div>
+        </div>
+        <div id="overview-grid" class="metric-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">5. 五维四率经营盘</p>
+            <h2>五维四率经营盘</h2>
+          </div>
+        </div>
+        <div id="dimension-grid" class="dimension-grid"></div>
+        <div id="rate-grid" class="rate-grid"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">6. 直播趋势</p>
+            <h2>趋势走势</h2>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-meta">
+            <div>
+              <p id="trend-title" class="mini-label">趋势指标</p>
+              <strong id="trend-current-value">-</strong>
+              <div id="trend-point-detail" class="trend-point-detail">点击趋势点查看具体日期和值</div>
+            </div>
+            <div id="trend-legend" class="chart-legend"></div>
+          </div>
+          <svg id="trend-chart" viewBox="0 0 920 320" role="img" aria-label="直播趋势图"></svg>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">7. 每日直播明细表</p>
+            <h2>按日经营明细</h2>
+          </div>
+          <button type="button" id="toggle-live-sort" class="ghost-button">切换日期排序</button>
+        </div>
+        <div class="table-wrap">
+          <table id="live-detail-table"></table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">8. 广告素材表现</p>
+            <h2>广告素材表现</h2>
+          </div>
+        </div>
+        <div id="creative-overview" class="metric-grid compact"></div>
+        <div id="creative-actions" class="creative-actions"></div>
+        <div id="creative-focus" class="creative-focus"></div>
+        <div class="dual-list">
+          <div class="list-card">
+            <h3>建议放量</h3>
+            <div id="top-roi-list" class="rank-list"></div>
+          </div>
+          <div class="list-card">
+            <h3>建议暂停</h3>
+            <div id="risk-creative-list" class="rank-list"></div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="creative-detail-table"></table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">9. 问题识别</p>
+            <h2>问题识别</h2>
+          </div>
+        </div>
+        <div id="issue-list" class="issue-list"></div>
+      </section>
+    </div>
+
+    <script src="./vendor/jszip.min.js"></script>
+    <script src="./live_dashboard_data.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
