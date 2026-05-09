@@ -15,11 +15,10 @@ const trendMetricOptions = [
   { key: "liveAdCost_CNY", label: "消耗趋势", type: "currency" },
   { key: "viewCount", label: "观看次数", type: "number" },
   { key: "liveAdGMV_CNY", label: "广告归因GMV_CNY", type: "currency" },
-  { key: "entryRate", label: "进房率", type: "percent" },
+  { key: "entryRate", label: "观看点击率", type: "percent" },
   { key: "productExposureRate", label: "商品曝光率", type: "percent" },
   { key: "productClickRate", label: "商品点击率", type: "percent" },
-  { key: "ctor", label: "CTOR", type: "percent" },
-  { key: "followRate", label: "关注率", type: "percent" },
+  { key: "conversionRate", label: "点击成交转化率", type: "percent" },
 ];
 
 let activeData = loadPersistedDataset() || normalizeDataset(defaultRawData);
@@ -440,10 +439,10 @@ function buildSessionFromLiveRow(row, index) {
   const orderCount = safeNumber(row["归因订单数"], 0);
   const itemCount = safeNumber(row["归因成交件数"] ?? row["归因 SKU 订单数"], 0);
   const followCount = safeNumber(row["新粉数"], 0);
-  const entryRate = safeDivide(viewCount, productImpressionCount) * 100;
+  const entryRate = safeDivide(viewCount, safeNumber(row["直播曝光次数"], 0)) * 100;
   const productExposureRate = safeDivide(productImpressionCount, viewCount) * 100;
   const productClickRate = safeDivide(productClickCount, productImpressionCount) * 100;
-  const ctor = safeDivide(itemCount, productClickCount) * 100;
+  const conversionRate = safeDivide(orderCount, productClickCount) * 100;
   const followRate = safeDivide(followCount, viewCount) * 100;
   const timelinessCNY = safeDivide(gmvCNY, durationHours);
   return {
@@ -474,10 +473,10 @@ function buildSessionFromLiveRow(row, index) {
       { label: "新粉数", value: followCount, unit: "" },
     ],
     core_rates: [
-      { label: "进房率", value: Number(entryRate.toFixed(2)), standard: 12 },
+      { label: "观看点击率", value: Number(entryRate.toFixed(2)), standard: 12 },
       { label: "商品曝光率", value: Number(productExposureRate.toFixed(2)), standard: 900 },
       { label: "商品点击率", value: Number(productClickRate.toFixed(2)), standard: 6 },
-      { label: "CTOR", value: Number(ctor.toFixed(2)), standard: 6 },
+      { label: "点击成交转化率", value: Number(conversionRate.toFixed(2)), standard: 6 },
       { label: "关注率", value: Number(followRate.toFixed(2)), standard: 1.5 },
     ],
     detail_metrics: {
@@ -498,7 +497,7 @@ function buildSessionFromLiveRow(row, index) {
     },
     issues: [
       ...(timelinessCNY < 650 ? ["时效低于650元"] : []),
-      ...(entryRate < 12 ? ["进房率未达标"] : []),
+      ...(entryRate < 12 ? ["观看点击率未达标"] : []),
     ],
   };
 }
@@ -871,11 +870,10 @@ function buildDailyRows(storeId) {
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((row) => ({
       ...row,
-      entryRate: safeDivide(row.viewCount, row.productImpressionCount),
+      entryRate: safeDivide(row.viewCount, row.liveImpressionCount),
       productExposureRate: safeDivide(row.productImpressionCount, row.viewCount),
       productClickRate: safeDivide(row.productClickCount, row.productImpressionCount),
       conversionRate: safeDivide(row.orderCount, row.productClickCount),
-      ctor: safeDivide(row.itemCount, row.productClickCount),
       followRate: safeDivide(row.followCount, row.viewCount),
     }));
 }
@@ -982,11 +980,10 @@ function summarizeDailyRows(rows) {
   summary.avgOrderAmount_PHP = safeDivide(summary.GMV_PHP, summary.orderCount);
   summary.avgOrderAmount_CNY = safeDivide(summary.GMV_CNY, summary.orderCount);
   summary.timeliness = safeDivide(summary.GMV_CNY, summary.liveHours);
-  summary.entryRate = safeDivide(summary.viewCount, summary.productImpressionCount);
+  summary.entryRate = safeDivide(summary.viewCount, summary.liveImpressionCount);
   summary.productExposureRate = safeDivide(summary.productImpressionCount, summary.viewCount);
   summary.productClickRate = safeDivide(summary.productClickCount, summary.productImpressionCount);
   summary.conversionRate = safeDivide(summary.orderCount, summary.productClickCount);
-  summary.ctor = safeDivide(summary.itemCount, summary.productClickCount);
   summary.followRate = safeDivide(summary.followCount, summary.viewCount);
   summary.avgWatchDurationSeconds = safeDivide(summary.avgWatchWeighted, summary.viewCount || rows.length);
   summary.liveAdROI = safeDivide(summary.liveAdGMV_CNY, summary.liveAdCost_CNY);
@@ -1061,8 +1058,7 @@ function classifyRate(current, kind) {
     entryRate: 0.12,
     productExposureRate: 9,
     productClickRate: 0.06,
-    ctor: 0.06,
-    followRate: 0.015,
+    conversionRate: 0.06,
   };
   const threshold = thresholds[kind] || 0;
   if (current >= threshold) return "正常";
@@ -1168,7 +1164,7 @@ function calculateFiveDimensionFourRate(current, previous) {
     { key: "traffic", title: "流量维度", mainKey: "viewCount", mainLabel: "观看次数", mainType: "number", compare: calculateMoM(current.viewCount, previous.viewCount), metrics: [
       { label: "直播曝光次数", value: current.liveImpressionCount, type: "number" },
       { label: "观看次数", value: current.viewCount, type: "number" },
-      { label: "进房率", value: current.entryRate, type: "percent" },
+      { label: "观看点击率", value: current.entryRate, type: "percent" },
     ]},
     { key: "handoff", title: "承接维度", mainKey: "avgWatchDurationSeconds", mainLabel: "平均观看时长", mainType: "seconds", compare: calculateMoM(current.avgWatchDurationSeconds, previous.avgWatchDurationSeconds), metrics: [
       { label: "平均观看时长", value: current.avgWatchDurationSeconds, type: "seconds" },
@@ -1195,11 +1191,10 @@ function calculateFiveDimensionFourRate(current, previous) {
   ];
 
   const rates = [
-    { title: "进房率", key: "entryRate", current: current.entryRate, previous: previous.entryRate, benchmark: ">12%" },
+    { title: "观看点击率", key: "entryRate", current: current.entryRate, previous: previous.entryRate, benchmark: ">12%" },
     { title: "商品曝光率", key: "productExposureRate", current: current.productExposureRate, previous: previous.productExposureRate, benchmark: ">900%" },
     { title: "商品点击率", key: "productClickRate", current: current.productClickRate, previous: previous.productClickRate, benchmark: ">6%" },
-    { title: "CTOR", key: "ctor", current: current.ctor, previous: previous.ctor, benchmark: ">6%" },
-    { title: "关注率", key: "followRate", current: current.followRate, previous: previous.followRate, benchmark: "建议>1.5%" },
+    { title: "点击成交转化率", key: "conversionRate", current: current.conversionRate, previous: previous.conversionRate, benchmark: ">6%" },
   ].map((item) => ({ ...item, type: "percent", status: classifyRate(item.current, item.key), mom: calculateMoM(item.current, item.previous) }));
 
   return { dimensions, rates };
@@ -1207,6 +1202,12 @@ function calculateFiveDimensionFourRate(current, previous) {
 
 function renderFiveDimensionFourRate(currentData, previousData) {
   const { dimensions, rates } = calculateFiveDimensionFourRate(currentData.summary, previousData.summary);
+  const rateFormulas = {
+    entryRate: "观看次数 / 直播曝光次数",
+    productExposureRate: "商品曝光次数 / 观看次数",
+    productClickRate: "商品点击量 / 商品曝光次数",
+    conversionRate: "归因订单数 / 商品点击量",
+  };
   document.getElementById("dimension-grid").innerHTML = dimensions.map((dimension) => {
     const points = buildTrendPoints(currentData.daily, dimension.mainKey);
     return `
@@ -1234,7 +1235,10 @@ function renderFiveDimensionFourRate(currentData, previousData) {
     return `
       <article class="rate-card">
         <header>
-          <div class="rate-title">${rate.title}</div>
+          <div>
+            <div class="rate-title">${rate.title}</div>
+            <div class="rate-formula">${rateFormulas[rate.key] || ""}</div>
+          </div>
           <span class="state-chip ${rate.status === "正常" ? "normal" : rate.status === "风险" ? "risk" : "abnormal"}">${rate.status}</span>
         </header>
         <div class="rate-main">${formatPercent(rate.current)}</div>
@@ -1319,7 +1323,7 @@ function renderLiveDetailTable(currentData) {
     return;
   }
   table.innerHTML = `
-    <thead><tr><th>日期</th><th>直播场次数</th><th>GMV_PHP</th><th>GMV_CNY</th><th>订单数</th><th>成交件数</th><th>客户数</th><th>平均订单金额_PHP</th><th>平均订单金额_CNY</th><th>直播时长</th><th>直播曝光次数</th><th>观看次数</th><th>进房率</th><th>商品曝光次数</th><th>商品点击量</th><th>商品点击率</th><th>成交转化率</th><th>广告成本_PHP</th><th>广告成本_CNY</th><th>广告GMV_PHP</th><th>广告GMV_CNY</th><th>广告 ROI</th></tr></thead>
+    <thead><tr><th>日期</th><th>直播场次数</th><th>GMV_PHP</th><th>GMV_CNY</th><th>订单数</th><th>成交件数</th><th>客户数</th><th>平均订单金额_PHP</th><th>平均订单金额_CNY</th><th>直播时长</th><th>直播曝光次数</th><th>观看次数</th><th>观看点击率</th><th>商品曝光次数</th><th>商品点击量</th><th>商品点击率</th><th>点击成交转化率</th><th>广告成本_PHP</th><th>广告成本_CNY</th><th>广告GMV_PHP</th><th>广告GMV_CNY</th><th>广告 ROI</th></tr></thead>
     <tbody>
       ${rows.map((row) => `
         <tr>
@@ -1463,9 +1467,9 @@ function renderIssueDetection(current, previous) {
   const conversionMom = calculateMoM(current.conversionRate, previous.conversionRate);
   if (gmvMom.deltaRate !== null && gmvMom.deltaRate <= -0.1) issues.push({ title: "GMV 下滑", severity: Math.abs(gmvMom.deltaRate) * Math.max(current.GMV_CNY, 1), current: formatCNY(current.GMV_CNY), previous: formatCNY(previous.GMV_CNY), rate: formatDeltaRate(gmvMom.deltaRate), reason: "成交维度转弱，当前周期 GMV 明显低于上周期。", action: "优先复盘高转化场次脚本、福利机制和上架节奏。" });
   if (current.liveAdCost_CNY > previous.liveAdCost_CNY && current.liveAdGMV_CNY <= previous.liveAdGMV_CNY) issues.push({ title: "投放效率下降", severity: current.liveAdCost_CNY - previous.liveAdCost_CNY, current: `${formatCNY(current.liveAdCost_CNY)} / ${formatCNY(current.liveAdGMV_CNY)}`, previous: `${formatCNY(previous.liveAdCost_CNY)} / ${formatCNY(previous.liveAdGMV_CNY)}`, rate: formatDeltaRate(calculateMoM(current.liveAdROI, previous.liveAdROI).deltaRate), reason: "广告花费上升但广告 GMV 未同步提升，投放效率变弱。", action: "压缩低效投放计划，优先保留高点击高回传素材。" });
-  if (entryMom.deltaRate !== null && entryMom.deltaRate <= -0.1) issues.push({ title: "进房效率下降", severity: 80000, current: formatPercent(current.entryRate), previous: formatPercent(previous.entryRate), rate: formatDeltaRate(entryMom.deltaRate), reason: "商品曝光到观看的承接效率下降。", action: "优化预热视频、封面和开播利益点。" });
+  if (entryMom.deltaRate !== null && entryMom.deltaRate <= -0.1) issues.push({ title: "观看点击效率下降", severity: 80000, current: formatPercent(current.entryRate), previous: formatPercent(previous.entryRate), rate: formatDeltaRate(entryMom.deltaRate), reason: "直播曝光到观看进入的承接效率下降。", action: "优化封面、预热视频和开播利益点，提升曝光后的进入率。" });
   if (clickMom.deltaRate !== null && clickMom.deltaRate <= -0.1) issues.push({ title: "商品点击效率下降", severity: 70000, current: formatPercent(current.productClickRate), previous: formatPercent(previous.productClickRate), rate: formatDeltaRate(clickMom.deltaRate), reason: "商品曝光到点击转化走弱，讲品和挂车提醒需要加强。", action: "提高强利益品露出频次，缩短讲解到挂车路径。" });
-  if (conversionMom.deltaRate !== null && conversionMom.deltaRate <= -0.1) issues.push({ title: "成交转化效率下降", severity: 60000, current: formatPercent(current.conversionRate), previous: formatPercent(previous.conversionRate), rate: formatDeltaRate(conversionMom.deltaRate), reason: "商品点击到订单转化下降，成交链路出现阻力。", action: "检查价格、库存、客服回复和支付路径。" });
+  if (conversionMom.deltaRate !== null && conversionMom.deltaRate <= -0.1) issues.push({ title: "点击成交转化下降", severity: 60000, current: formatPercent(current.conversionRate), previous: formatPercent(previous.conversionRate), rate: formatDeltaRate(conversionMom.deltaRate), reason: "商品点击到订单成交的转化下降，成交链路出现阻力。", action: "检查价格、库存、客服回复和支付路径。" });
   if (current.liveAdCost_CNY > 0 && current.liveAdROI < 1) issues.push({ title: "广告亏损", severity: 100000, current: formatRatio(current.liveAdROI), previous: formatRatio(previous.liveAdROI), rate: formatDeltaRate(calculateMoM(current.liveAdROI, previous.liveAdROI).deltaRate), reason: "直播整体广告 ROI 低于 1，同币种口径下投产为负。", action: "立即停掉低效投放，优先保留高转化时段和优质素材。" });
   const top3 = issues.sort((a, b) => b.severity - a.severity).slice(0, 3);
   const root = document.getElementById("issue-list");

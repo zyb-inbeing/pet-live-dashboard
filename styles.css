@@ -609,6 +609,13 @@ body {
   font-size: 1rem;
 }
 
+.rate-formula {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 .dimension-main,
 .rate-main {
   font-size: 1.58rem;
